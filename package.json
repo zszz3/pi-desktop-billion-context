@@ -1,6 +1,6 @@
 {
   "name": "pi-desktop-billion-context",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Billion Context for PI-Desktop: fold finished work into summaries and recover it on demand with acp-kernel.",
   "license": "MIT",
