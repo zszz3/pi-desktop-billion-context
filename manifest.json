@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.zszz3.billion-context",
+  "name": "Billion Context",
+  "version": "0.1.0",
+  "description": "Fold finished work into model-written summaries and recover the exact original on demand, powered by acp-kernel.",
+  "author": "zszz3",
+  "homepage": "https://github.com/zszz3/Pi-Desktop-Billiion-Context",
+  "repository": "https://github.com/zszz3/Pi-Desktop-Billiion-Context",
+  "i18n": {
+    "en": {
+      "name": "Billion Context",
+      "description": "Fold finished work into model-written summaries and recover the exact original on demand, powered by acp-kernel.",
+      "safetyNotes": "Runs as a trusted Agent extension outside the plugin sandbox and reads the active session. Stores only fold metadata and summaries in session storage; makes no network requests."
+    },
+    "zh-CN": {
+      "name": "Billion Context 上下文折叠",
+      "description": "把已完成的工作折叠成模型撰写的摘要，需要时按需检索并恢复原文。基于 acp-kernel。",
+      "safetyNotes": "作为受信任的 Agent 扩展在插件沙箱外运行，可读取当前会话。只在会话存储中保存折叠元数据和摘要，不发起任何网络请求。"
+    }
+  },
+  "main": "main.cjs",
+  "permissions": ["agent.extension"],
+  "contributes": { "agentExtensions": ["index.js"] }
+}
