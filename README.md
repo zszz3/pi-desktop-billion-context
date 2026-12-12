@@ -24,7 +24,7 @@ ranxianglei. See [Acknowledgements](#acknowledgements).
 ## Install
 
 Download `io.github.zszz3.billion-context-<version>.piplug` from the
-[latest release](https://github.com/zszz3/Pi-Desktop-Billion-Context/releases/latest)
+[latest release](https://github.com/zszz3/pi-desktop-billion-context/releases/latest)
 and install it with **Plugins → Install package** (安装插件包), then grant
 `agent.extension`. Enable it only where you want it; a session can have one
 context strategy at a time.

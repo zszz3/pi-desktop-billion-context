@@ -5,8 +5,8 @@
   "version": "0.1.1",
   "description": "Fold finished work into model-written summaries and recover the exact original on demand, powered by acp-kernel.",
   "author": "zszz3",
-  "homepage": "https://github.com/zszz3/Pi-Desktop-Billion-Context",
-  "repository": "https://github.com/zszz3/Pi-Desktop-Billion-Context",
+  "homepage": "https://github.com/zszz3/pi-desktop-billion-context",
+  "repository": "https://github.com/zszz3/pi-desktop-billion-context",
   "i18n": {
     "en": {
       "name": "Billion Context",
