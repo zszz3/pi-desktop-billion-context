@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "io.github.zszz3.billion-context",
   "name": "Billion Context",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fold finished work into model-written summaries and recover the exact original on demand, powered by acp-kernel.",
   "author": "zszz3",
-  "homepage": "https://github.com/zszz3/Pi-Desktop-Billiion-Context",
-  "repository": "https://github.com/zszz3/Pi-Desktop-Billiion-Context",
+  "homepage": "https://github.com/zszz3/Pi-Desktop-Billion-Context",
+  "repository": "https://github.com/zszz3/Pi-Desktop-Billion-Context",
   "i18n": {
     "en": {
       "name": "Billion Context",

@@ -1,14 +1,14 @@
 {
   "name": "pi-desktop-billion-context",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Billion Context for PI-Desktop: fold finished work into summaries and recover it on demand with acp-kernel.",
   "license": "MIT",
   "author": "zszz3",
-  "homepage": "https://github.com/zszz3/Pi-Desktop-Billiion-Context#readme",
+  "homepage": "https://github.com/zszz3/Pi-Desktop-Billion-Context#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zszz3/Pi-Desktop-Billiion-Context.git"
+    "url": "git+https://github.com/zszz3/Pi-Desktop-Billion-Context.git"
   },
   "type": "module",
   "scripts": {
