@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.zszz3.billion-context",
   "name": "Billion Context",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Fold finished work into model-written summaries and recover the exact original on demand, powered by acp-kernel.",
   "author": "zszz3",
   "homepage": "https://github.com/zszz3/pi-desktop-billion-context",
@@ -20,7 +20,23 @@
     }
   },
   "main": "main.js",
-  "engines": { "piDesktop": ">=0.25.0" },
-  "permissions": ["agent.extension"],
-  "contributes": { "agentExtensions": ["index.js"] }
+  "engines": {
+    "piDesktop": ">=0.25.0"
+  },
+  "permissions": [
+    "agent.extension"
+  ],
+  "contributes": {
+    "agentExtensions": [
+      "index.js"
+    ],
+    "contextStrategies": [
+      {
+        "id": "billion-context",
+        "name": "Billion Context",
+        "description": "Fold finished work into model-written summaries and restore it on demand.",
+        "apiVersion": 1
+      }
+    ]
+  }
 }

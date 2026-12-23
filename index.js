@@ -298,8 +298,8 @@ function isSummaryMessageId(id) {
   return id.startsWith(SUMMARY_ID_PREFIX);
 }
 function baseIdOf(id) {
-  const hash2 = id.indexOf("#");
-  return hash2 > 0 ? id.substring(0, hash2) : id;
+  const hash = id.indexOf("#");
+  return hash > 0 ? id.substring(0, hash) : id;
 }
 function isCovered(id, coveredBases) {
   return coveredBases.has(baseIdOf(id));
@@ -530,8 +530,8 @@ function remintCoveredLiveIds(messages, state) {
       if (!exactCovered || prior.has(id)) continue;
       while (coveredBases.has(`${root}_${k}`) || liveIds.has(`${root}_${k}`) || prior.has(`${root}_${k}`))
         k++;
-      const hash2 = id.indexOf("#");
-      const tail = hash2 > 0 ? id.slice(hash2) : "";
+      const hash = id.indexOf("#");
+      const tail = hash > 0 ? id.slice(hash) : "";
       const minted = `${root}_${k}${tail}`;
       liveIds.add(baseIdOf(minted));
       next[i] = { ...messages[i], id: minted };
@@ -1296,9 +1296,9 @@ function hashContent(text) {
 }
 function storeOriginal(store, spec) {
   if (!spec.ref || store.byRef[spec.ref]) return store;
-  const hash2 = hashContent(spec.text);
+  const hash = hashContent(spec.text);
   const entry = {
-    hash: hash2,
+    hash,
     rawId: spec.rawId,
     kind: spec.kind,
     tokens: spec.tokens,
@@ -1307,7 +1307,7 @@ function storeOriginal(store, spec) {
   };
   if (spec.toolName !== void 0) entry.toolName = spec.toolName;
   if (spec.command !== void 0) entry.command = spec.command;
-  const byHash = store.byHash[hash2] === void 0 ? { ...store.byHash, [hash2]: spec.text } : store.byHash;
+  const byHash = store.byHash[hash] === void 0 ? { ...store.byHash, [hash]: spec.text } : store.byHash;
   return { ...store, byHash, byRef: { ...store.byRef, [spec.ref]: entry } };
 }
 function retrieveByRef(store, ref) {
@@ -2389,7 +2389,7 @@ function buildRunFold(arr, depth, cache2) {
   const n = arr.length;
   const canon = arr.map((e) => canonOf(e, cache2));
   const segs = [];
-  let runs = 0;
+  let runs2 = 0;
   let i = 0;
   while (i < n) {
     let j = i;
@@ -2397,18 +2397,18 @@ function buildRunFold(arr, depth, cache2) {
     const runLen = j - i + 1;
     if (runLen >= RUN_MIN) {
       segs.push({ [CRUSH_KEY]: "identical-run", count: runLen, item: arr[i] });
-      runs++;
+      runs2++;
     } else {
       for (let k = i; k <= j; k++) segs.push(arr[k]);
     }
     i = j + 1;
   }
-  if (runs === 0) return null;
+  if (runs2 === 0) return null;
   const inner = { folds: 0 };
   const final = segs.map(
     (s) => isRunMarker(s) ? { ...s, item: compactValue(s.item, depth + 1, inner, cache2) } : compactValue(s, depth + 1, inner, cache2)
   );
-  return { value: final, len: strLen(final), folds: runs + inner.folds };
+  return { value: final, len: strLen(final), folds: runs2 + inner.folds };
 }
 function buildConstHoist(arr, depth, cache2) {
   const n = arr.length;
@@ -3671,7 +3671,7 @@ var TAG_CLOSE = LT + "/acp" + GT;
 function acpTag(ref, tokens, type) {
   return TAG_OPEN + 'tokens="' + formatTokens(tokens) + '" type="' + type + '"' + GT + ref + TAG_CLOSE;
 }
-function renderMessage(message, map, countTokens, strategy, snapshot2 = null) {
+function renderMessage(message, map, countTokens, strategy, snapshot = null) {
   const ref = refForRaw(map, message.id);
   if (!ref || ref === BLOCKED_REF) return message;
   if (strategy === "none") return message;
@@ -3682,7 +3682,7 @@ function renderMessage(message, map, countTokens, strategy, snapshot2 = null) {
     "^" + escapeRegex(TAG_OPEN) + "[^>]*" + GT + escapeRegex(ref) + escapeRegex(TAG_CLOSE) + "\\n?"
   );
   const cleanText = (message.text || "").replace(ownTagRe, "");
-  const textTokens = snapshot2 ? snapshot2[ref] ?? (snapshot2[ref] = countTokens(cleanText)) : countTokens(cleanText);
+  const textTokens = snapshot ? snapshot[ref] ?? (snapshot[ref] = countTokens(cleanText)) : countTokens(cleanText);
   const tokens = textTokens + thinkingTokenValue(message.thinkingTokens);
   const type = classifyType(message);
   const prefix = acpTag(ref, tokens, type) + "\n";
@@ -3691,11 +3691,11 @@ function renderMessage(message, map, countTokens, strategy, snapshot2 = null) {
 }
 function renderWithSnapshot(messages, state, countTokens = (text) => Math.ceil(text.length / 4), strategy = "all") {
   const map = state.messageRefs;
-  const snapshot2 = { ...state.tokenSnapshot ?? {} };
+  const snapshot = { ...state.tokenSnapshot ?? {} };
   const rendered = messages.map(
-    (message) => renderMessage(message, map, countTokens, strategy, snapshot2)
+    (message) => renderMessage(message, map, countTokens, strategy, snapshot)
   );
-  return { messages: rendered, tokenSnapshot: snapshot2 };
+  return { messages: rendered, tokenSnapshot: snapshot };
 }
 function createRenderRefsNode(strategy) {
   return {
@@ -5871,104 +5871,88 @@ function makePreview(text, query, len) {
 
 // src/index.js
 var core = createCore();
-var key = "acp-v1";
-function hash(value) {
-  const json = JSON.stringify(value, (_key, item) => item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.keys(item).sort().map((name) => [name, item[name]])) : item);
-  return createHash2("sha256").update(json).digest("base64url").slice(0, 22);
-}
-var textOf = (msg) => typeof msg.content === "string" ? msg.content : msg.content?.filter((part) => part.type === "text").map((part) => part.text).join("\n") ?? "";
-function units(entries) {
-  const out = [];
-  for (let i = 0; i < entries.length; i++) {
-    const { message } = entries[i];
-    if (message?.role !== "assistant" && message?.role !== "user") continue;
-    const parts = Array.isArray(message.content) ? message.content : [];
-    const calls = parts.filter((part) => part.type === "toolCall");
-    const batch = entries.slice(i, i + 1 + calls.length);
-    const results = batch.slice(1).map((entry) => entry.message);
-    const pending = new Set(calls.map((call) => call.id));
-    const complete = pending.size === calls.length && results.every((result) => result?.role === "toolResult" && pending.delete(result.toolCallId)) && !pending.size;
-    const text = complete ? [textOf(message), ...results.map((result) => `${result.toolName}: ${textOf(result)}`)].join("\n") : "";
-    const signature = hash(batch.map(({ message: m }) => [m?.role, m?.content, m?.toolName, m?.toolCallId, m?.isError]));
-    out.push({
-      id: hash([batch.map((row) => row.id), signature]),
-      signature,
-      index: i,
-      length: batch.length,
-      role: message.role,
-      contentType: "text",
-      text,
-      foldable: message.role === "assistant" && complete && !!text.trim() && !results.some((result) => result.content.some((part) => part.type !== "text"))
-    });
-  }
-  return out;
-}
-function uniqueSignatures(rows) {
-  const bySignature = /* @__PURE__ */ new Map();
+var key = "acp-v2";
+var foldedText = (block) => `[Folded history ${block.blockId}]
+${block.summary}`;
+function rowsOf(entries) {
+  const rows = entries.map((entry, index) => ({
+    id: createHash2("sha256").update(`${entry.kind}\0${entry.text}`).digest("base64url").slice(0, 22),
+    entryId: entry.id,
+    index,
+    text: entry.text,
+    contentType: "text",
+    role: entry.kind === "user" ? "user" : "assistant",
+    foldable: entry.removable && (entry.kind === "assistant" || entry.kind === "transaction") && !!entry.text.trim(),
+    removable: entry.removable
+  }));
+  const seen = /* @__PURE__ */ new Map();
   for (const row of rows) {
-    bySignature.set(row.signature, bySignature.has(row.signature) ? null : row.id);
+    const nth = seen.get(row.id) ?? 0;
+    seen.set(row.id, nth + 1);
+    row.id += `:${nth}`;
   }
-  return bySignature;
+  return rows;
 }
-function matchRequest(bySignature, messages) {
-  const matched = /* @__PURE__ */ new Map();
-  for (const row of units(messages.map((message) => ({ message })))) {
-    const id = bySignature.get(row.signature);
-    if (id) matched.set(id, matched.has(id) ? null : row);
-  }
-  return matched;
-}
-async function snapshot(ctx) {
-  const rows = units(ctx.sessionManager.getBranch());
-  const bySignature = uniqueSignatures(rows);
-  const ids = new Set(rows.map((row) => row.id));
+var serialize = (state) => JSON.stringify({
+  blocks: activeBlocks(state),
+  nextBlockId: state.nextBlockId,
+  nextRunId: state.nextRunId
+});
+function viewOf(rows, saved) {
   const state = createInitialState();
-  const saved = await ctx.sessionStorage.get(key);
   if (saved) {
-    state.blocks = saved.blocks.filter((block) => block.effectiveMessageIds.every((id) => ids.has(id)));
-    state.nextBlockId = saved.nextBlockId;
-    state.nextRunId = saved.nextRunId;
+    const data = JSON.parse(saved);
+    const ids = new Set(rows.map((row) => row.id));
+    state.blocks = data.blocks.filter((block) => block.effectiveMessageIds.every((id) => ids.has(id)));
+    state.nextBlockId = data.nextBlockId;
+    state.nextRunId = data.nextRunId;
   }
   state.messageRefs = assignRefs(rows, { existing: state.messageRefs, nextIndex: 1 }).map;
   const covered = coveredMessageIds(state);
-  const protectedRefs = /* @__PURE__ */ new Set();
-  for (const [i, row] of rows.entries()) {
-    if (!row.foldable || !bySignature.get(row.signature) || i >= rows.length - 2 || covered.has(row.id)) {
-      protectedRefs.add(state.messageRefs.byRaw[row.id]);
-    }
+  const protectedRefs = new Set(rows.filter((row) => !row.foldable || covered.has(row.id)).map((row) => state.messageRefs.byRaw[row.id]));
+  return { rows, state, protectedRefs };
+}
+function runs(rows) {
+  const out = [];
+  for (const row of rows) {
+    const last = out.at(-1);
+    if (last && last.at(-1).index === row.index - 1) last.push(row);
+    else out.push([row]);
   }
-  return { rows, state, protectedRefs, bySignature };
+  return out;
 }
-var foldedText = (block) => `[Folded history ${block.blockId}]
-${block.summary}`;
-async function save(ctx, state) {
-  const json = JSON.stringify({
-    blocks: activeBlocks(state),
-    nextBlockId: state.nextBlockId,
-    nextRunId: state.nextRunId
-  });
-  if (Buffer.byteLength(json) > 220 * 1024) throw new Error("ACP storage full. Decompress an old block first.");
-  await ctx.sessionStorage.set(key, JSON.parse(json));
-}
-async function transform(messages, ctx) {
-  const { bySignature, state } = await snapshot(ctx);
-  if (!state.blocks.length) return { messages };
-  const matched = matchRequest(bySignature, messages);
-  const changes = /* @__PURE__ */ new Map();
+function planFolds({ rows, state }) {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const operations = [];
   for (const block of activeBlocks(state)) {
-    const group = block.effectiveMessageIds.map((id) => matched.get(id));
-    if (!group.length || group.some((row) => !row?.foldable)) continue;
-    for (const row of group) {
-      for (let j = 0; j < row.length; j++) changes.set(row.index + j, null);
-    }
-    const first = group[0].index;
-    changes.set(first, {
-      ...messages[first],
-      stopReason: "stop",
-      content: [{ type: "text", text: foldedText(block) }]
-    });
+    const group = block.effectiveMessageIds.map((id) => byId.get(id)).sort((a, b) => a.index - b.index);
+    if (!group.length || group.some((row) => !row.foldable)) continue;
+    runs(group).forEach((run, i) => operations.push({
+      at: run[0].index,
+      kind: i ? "omit" : "summarize",
+      ids: run.map((row) => row.entryId),
+      ...i ? {} : { text: foldedText(block) }
+    }));
   }
-  return { messages: messages.map((msg, i) => changes.has(i) ? changes.get(i) : msg).filter(Boolean) };
+  return operations.sort((a, b) => a.at - b.at).map(({ at, ...operation }) => operation);
+}
+var excerpt = (row, size) => row.text.length <= size ? row.text : `${row.text.slice(0, size)} [... ${row.text.length - size} characters dropped]`;
+var digest = (rows, size) => "[Automatic excerpts, not a model-written summary]\n" + rows.map((row) => `${row.role}: ${excerpt(row, size)}`).join("\n");
+function planRequested(view) {
+  const folds = planFolds(view);
+  if (folds.length) return folds;
+  return runs(view.rows.filter((row) => row.foldable)).map((run) => ({
+    kind: "summarize",
+    ids: run.map((row) => row.entryId),
+    text: digest(run, 400)
+  }));
+}
+function planManual({ rows, state }) {
+  const removable = rows.filter((row) => row.removable);
+  const covered = coveredMessageIds(state);
+  const rest = removable.filter((row) => !covered.has(row.id));
+  const text = [...activeBlocks(state).map(foldedText), ...rest.length ? [digest(rest, 400)] : []].join("\n\n");
+  return [{ kind: "summarize", ids: removable.map((row) => row.entryId), text }];
 }
 function search(query, { rows, state }) {
   const owners = /* @__PURE__ */ new Map();
@@ -5983,80 +5967,115 @@ function search(query, { rows, state }) {
   }));
   return searchBlocks([...blockDocs(state), ...messageDocs(originals)], query, { limit: 5, previewLength: 200 });
 }
-function activate(pi) {
+var REMIND_AT = 0.6;
+function reminder({ rows, state, protectedRefs }, budget) {
+  if (budget.tokens < budget.compactAt * REMIND_AT) return;
+  const chars = rows.reduce((sum, row) => sum + (protectedRefs.has(state.messageRefs.byRaw[row.id]) ? 0 : row.text.length), 0);
+  if (chars < Math.max(5e3, budget.hardLimit * 0.4)) return;
+  return `[Automatic reminder from the Billion Context plugin, not from the user] Context is at ${Math.round(budget.tokens / budget.hardLimit * 100)}% of its limit and about ${Math.round(chars / 1e3)}k characters of finished work can be folded. First fold what the current request does not need: use ToolSearch to activate acp_status and compress if they are not callable, call acp_status, then compress. After that, continue with the user's request.`;
+}
+function register(pi) {
   if (typeof pi.registerContextStrategy !== "function") return;
-  if (pi.registerContextStrategy({ id: "billion-context", transform }) === false) return;
-  pi.on("before_agent_start", (event) => ({
-    systemPrompt: `${event.systemPrompt}
-Use acp_status before context fills. Fold only finished work with compress. Preserve decisions, exact identifiers and open tasks. Search folded text with search_context and restore it with decompress.`
-  }));
-  function tool(name, description, fields, run) {
-    const properties = Object.fromEntries(Object.entries(fields).map(([field, constraints]) => [field, { type: "string", ...constraints }]));
-    pi.registerTool({
-      name,
-      label: name,
-      description,
-      executionMode: "sequential",
-      parameters: { type: "object", properties, required: Object.keys(fields), additionalProperties: false },
-      async execute(_id, args, signal, _update, ctx) {
-        const view = await snapshot(ctx);
-        signal?.throwIfAborted();
-        const data = await run(args, view, ctx);
-        return { content: [{ type: "text", text: JSON.stringify(data) }], details: {} };
-      }
-    });
+  let view;
+  let budget;
+  let pending;
+  let remindedTurn;
+  pi.on("context", ({ messages }) => {
+    const turn = messages.findLast((message) => message.role === "user")?.timestamp;
+    if (!view || turn === void 0 || turn === remindedTurn) return;
+    const text = reminder(view, budget);
+    if (!text) return;
+    remindedTurn = turn;
+    return { messages: [...messages, { role: "user", content: [{ type: "text", text }], timestamp: turn }] };
+  });
+  function stage(state) {
+    const json = serialize(state);
+    if (Buffer.byteLength(json) > 220 * 1024) throw new Error("ACP storage full. Decompress an old block first.");
+    pending = json;
+    view = viewOf(view.rows, json);
   }
-  tool(
-    "acp_status",
-    "List older assistant and tool groups, their compression refs and active blocks.",
-    {},
-    (_args, { state, rows, protectedRefs }, ctx) => ({
-      usage: ctx.getContextUsage(),
-      blocks: activeBlocks(state).map((block) => block.blockId),
-      candidates: rows.filter((row) => !protectedRefs.has(state.messageRefs.byRaw[row.id])).slice(0, 80).map((row) => ({ ref: state.messageRefs.byRaw[row.id], chars: row.text.length, preview: row.text.slice(0, 80) }))
-    })
-  );
-  const ref = { pattern: "^m[0-9]{5,}$" };
-  tool(
-    "compress",
-    "Fold a range from acp_status (at least 5000 characters total). Supply a 50-20000 character summary.",
-    { startRef: ref, endRef: ref, summary: { minLength: 50, maxLength: 2e4 } },
-    async ({ startRef, endRef, summary }, { state, rows, protectedRefs }, ctx) => {
-      const { state: next, result } = core.applyCompression({
-        state,
-        messages: rows,
-        ranges: [{ startRef, endRef, summary }],
-        protectedMessageIds: protectedRefs,
-        config: defaultConfig(ctx.getContextUsage().contextWindow)
-      });
-      if (result.errors.length || !result.blocksCreated) throw new Error(result.errors.join("; ") || "Nothing folded");
-      const block = next.blocks.at(-1);
-      const effective = new Set(block.effectiveMessageIds);
-      const sourceLength = rows.reduce((sum, row) => sum + (effective.has(row.id) ? row.text.length : 0), 0);
-      if (foldedText(block).length >= sourceLength) {
-        throw new Error("Provide a shorter summary. The fold must shrink the eligible source text including its marker.");
+  pi.registerContextStrategy({
+    id: "billion-context",
+    async project(request, context) {
+      const saved = await context.state.get(key);
+      if (pending === saved) pending = void 0;
+      const next = viewOf(rowsOf(request.entries), pending ?? saved);
+      if (pending !== void 0) await context.state.set(key, pending);
+      if (request.reason === "manual") return { operations: planManual(next) };
+      view = next;
+      budget = request.budget;
+      return { operations: request.reason === "requested" ? planRequested(next) : planFolds(next) };
+    },
+    activate(scope) {
+      scope.setPrompt("If acp_status, compress, search_context or decompress is not callable yet, activate it by name with ToolSearch. Use acp_status before context fills. Fold only finished work with compress. Preserve decisions, exact identifiers and open tasks. Search folded text with search_context and restore it with decompress.");
+      function tool(name, description, fields, run) {
+        const properties = Object.fromEntries(Object.entries(fields).map(([field, constraints]) => [field, { type: "string", ...constraints }]));
+        scope.registerTool({
+          name,
+          label: name,
+          description,
+          executionMode: "sequential",
+          parameters: { type: "object", properties, required: Object.keys(fields), additionalProperties: false },
+          async execute(_id, args, signal) {
+            signal?.throwIfAborted();
+            if (!view) throw new Error("No request has been projected yet");
+            return { content: [{ type: "text", text: JSON.stringify(run(args, view)) }], details: {} };
+          }
+        });
       }
-      await save(ctx, next);
-      return { blockId: block.blockId, warnings: result.warnings };
+      tool(
+        "acp_status",
+        "List older assistant and tool groups, their compression refs and active blocks.",
+        {},
+        (_args, { state, rows, protectedRefs }) => ({
+          usage: { tokens: budget.tokens, hardLimit: budget.hardLimit },
+          blocks: activeBlocks(state).map((block) => block.blockId),
+          candidates: rows.filter((row) => !protectedRefs.has(state.messageRefs.byRaw[row.id])).slice(0, 80).map((row) => ({ ref: state.messageRefs.byRaw[row.id], chars: row.text.length, preview: row.text.slice(0, 80) }))
+        })
+      );
+      const ref = { pattern: "^m[0-9]{5,}$" };
+      tool(
+        "compress",
+        "Fold a range from acp_status (at least 5000 characters total). Supply a 50-20000 character summary.",
+        { startRef: ref, endRef: ref, summary: { minLength: 50, maxLength: 2e4 } },
+        ({ startRef, endRef, summary }, { state, rows, protectedRefs }) => {
+          const { state: next, result } = core.applyCompression({
+            state,
+            messages: rows,
+            ranges: [{ startRef, endRef, summary }],
+            protectedMessageIds: protectedRefs,
+            config: defaultConfig(budget.hardLimit)
+          });
+          if (result.errors.length || !result.blocksCreated) throw new Error(result.errors.join("; ") || "Nothing folded");
+          const block = next.blocks.at(-1);
+          const effective = new Set(block.effectiveMessageIds);
+          const sourceLength = rows.reduce((sum, row) => sum + (effective.has(row.id) ? row.text.length : 0), 0);
+          if (foldedText(block).length >= sourceLength) {
+            throw new Error("Provide a shorter summary. The fold must shrink the eligible source text including its marker.");
+          }
+          stage(next);
+          return { blockId: block.blockId, warnings: result.warnings };
+        }
+      );
+      tool(
+        "search_context",
+        "Find a block by words in its summary or original text.",
+        { query: { minLength: 1, maxLength: 256 } },
+        ({ query }, current) => search(query, current)
+      );
+      tool(
+        "decompress",
+        "Restore the entire block in the next request. Check remaining context space first.",
+        { blockId: { pattern: "^b[0-9]+$" } },
+        ({ blockId }, { state }) => {
+          if (!core.decompress(blockId, state)?.active) throw new Error("Unknown active block");
+          stage(deactivateBlock(state, [blockId], { deep: true }));
+          return { restored: blockId };
+        }
+      );
     }
-  );
-  tool(
-    "search_context",
-    "Find a block by words in its summary or original text.",
-    { query: { minLength: 1, maxLength: 256 } },
-    ({ query }, view) => search(query, view)
-  );
-  tool(
-    "decompress",
-    "Restore the entire block in the next request. Check remaining context space first.",
-    { blockId: { pattern: "^b[0-9]+$" } },
-    async ({ blockId }, { state }, ctx) => {
-      if (!core.decompress(blockId, state)?.active) throw new Error("Unknown active block");
-      await save(ctx, deactivateBlock(state, [blockId], { deep: true }));
-      return { restored: blockId };
-    }
-  );
+  });
 }
 export {
-  activate as default
+  register as default
 };

@@ -12,11 +12,8 @@ ranxianglei. See [Acknowledgements](#acknowledgements).
 
 ## Requirements
 
-- A PI-Desktop build that provides `registerContextStrategy`, read-only
-  `sessionManager` history and `sessionStorage` for trusted extensions
-  ([vastsa/PI-Desktop#2895](https://github.com/vastsa/PI-Desktop/pull/2895),
-  [#2879](https://github.com/vastsa/PI-Desktop/issues/2879)). On older builds the
-  plugin loads but registers nothing.
+- PI-Desktop **0.25.0** or later, which provides context strategy API v1
+  ([vastsa/PI-Desktop#2981](https://github.com/vastsa/PI-Desktop/pull/2981)).
 - The `agent.extension` permission. Trusted extensions run inside the Agent
   sidecar **outside the plugin sandbox** and can read the active session.
   Review the code before granting it.
@@ -26,8 +23,8 @@ ranxianglei. See [Acknowledgements](#acknowledgements).
 Download `io.github.zszz3.billion-context-<version>.piplug` from the
 [latest release](https://github.com/zszz3/pi-desktop-billion-context/releases/latest)
 and install it with **Plugins → Install package** (安装插件包), then grant
-`agent.extension`. Enable it only where you want it; a session can have one
-context strategy at a time.
+`agent.extension`. Then select **Billion Context** under **Settings →
+Conversation → Context management**. The choice applies to every session.
 
 For development, add this folder as a local development plugin. The committed
 `index.js` is self-contained, so no `npm install` is needed to run it.
@@ -45,16 +42,29 @@ traceAlpha and restore the matching block."
 | `search_context` | Lexical search over summaries and folded originals (top 5) |
 | `decompress` | Restore a block in the next request |
 
-A complete assistant/tool exchange counts as one group. User messages, the last
-two groups, incomplete tool transactions, non-text results and ambiguous
-duplicates are protected. The summary including its `[Folded history bN]`
-marker must be shorter than the text it replaces.
+The tools load on demand: the model activates them with `ToolSearch` first. When
+context passes 60% of Desktop's automatic compaction threshold and enough
+finished work can be folded, the plugin appends one reminder per user turn to
+that request. The reminder is not saved in the transcript.
 
-While the strategy is active, Desktop's automatic compaction is off; manual
-compaction still works. The plugin stores block metadata and summaries (never a
-second copy of raw history) in per-session extension storage, capped at
-220 KiB. Editing, regenerating or switching a message revision clears that
-storage, so earlier folds are dropped. It makes no network requests.
+A complete assistant/tool exchange counts as one group. User messages, the
+current turn and incomplete tool transactions are protected. The summary
+including its `[Folded history bN]` marker must be shorter than the text it
+replaces.
+
+### Limits
+
+- The turn in progress cannot be folded. One very long turn can still fill the
+  context, and Desktop then stops the request instead of compacting natively.
+- `/compact` must cover all finished history. Work that was never folded is cut
+  to labelled 400-character excerpts, because the plugin cannot call a model.
+- `new_context` fails when there is no finished work to fold.
+- Folding invalidates the provider's prompt cache after the fold, so a short
+  session can cost more than it saves.
+
+The plugin stores block metadata and summaries (never a second copy of raw
+history) in Desktop's per-session strategy state, capped at 220 KiB. A fold is
+dropped when any text it covers changes. It makes no network requests.
 
 ## Develop
 
@@ -74,9 +84,11 @@ pnpm pi-plugin check <path-to-this-repo>
 pnpm pi-plugin pack <path-to-this-repo>
 ```
 
-End-to-end coverage (loopback provider, Electron restart, paid DeepSeek runs)
-lives in the PI-Desktop repository: `scripts/e2e-billion-context.mjs` and
-`scripts/e2e-trusted-extensions.mjs --billion-context [--deepseek]`.
+`test/desktop/` holds tests that run the plugin in the real Desktop runtime and
+Rust host. Copy them to `packages/agent-runtime/src/` in a built PI-Desktop
+checkout and run them with vitest. `BC_PLUGIN` is this folder and `BC_HOST` the
+`pi-desktop-host-core` binary. `bc-live.test.ts` calls a paid model and also
+needs `BC_UPSTREAM`, `BC_KEY` (a file holding the key) and `BC_LOG`.
 
 ## Acknowledgements
 
