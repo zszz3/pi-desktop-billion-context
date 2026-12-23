@@ -16,15 +16,19 @@ ranxianglei. See [Acknowledgements](#acknowledgements).
   ([vastsa/PI-Desktop#2981](https://github.com/vastsa/PI-Desktop/pull/2981)).
 - The `agent.extension` permission. Trusted extensions run inside the Agent
   sidecar **outside the plugin sandbox** and can read the active session.
-  Review the code before granting it.
+  Review the code before installing it.
 
 ## Install
 
 Download `io.github.zszz3.billion-context-<version>.piplug` from the
 [latest release](https://github.com/zszz3/pi-desktop-billion-context/releases/latest)
-and install it with **Plugins → Install package** (安装插件包), then grant
-`agent.extension`. Then select **Billion Context** under **Settings →
-Conversation → Context management**. The choice applies to every session.
+and install it with **Plugins → Install package** (安装插件包). Installing a
+local package grants `agent.extension` immediately, without a separate prompt.
+Then select **Billion Context** under **Settings → Conversation → Context
+management**. The choice applies to every session.
+
+Before disabling or removing the plugin, select another strategy. Otherwise
+every request stops with `CONTEXT_COMPACTION_FAILED`.
 
 For development, add this folder as a local development plugin. The committed
 `index.js` is self-contained, so no `npm install` is needed to run it.
